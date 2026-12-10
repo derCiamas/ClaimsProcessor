@@ -24,5 +24,12 @@ export class ClaimsSearchComponent implements OnInit {
 
   constructor(private searchService: ClaimsService) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.loading = true;
+    this.searchService.search(this.term.valueChanges)
+      .subscribe(results => {
+        this.loading = false;
+        this.results = results;
+      });
+  }
 }
