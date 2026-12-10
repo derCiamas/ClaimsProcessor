@@ -1,4 +1,5 @@
 using ClaimService.Api;
+using ClaimService.Contracts;
 using ClaimService.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,9 +10,19 @@ builder.Services.AddSingleton<IBus, StubBus>();
 
 var app = builder.Build();
 
-app.MapPost("/claims", (SubmitClaimRequest request) =>
+app.MapPost("/claims", async (SubmitClaimRequest req, AppDbContext db, IBus bus) =>
 {
-    return Results.Ok(Guid.Empty);
+    var claim = new Claim(req.CustomerId, req.Amount) { Status = ClaimStatus.Submitted };
+    db.Claims.Add(claim);
+    await db.SaveChangesAsync();
+
+    await bus.PublishAsync(new ClaimSubmitted(
+        Guid.NewGuid(),
+        claim.Id,
+        claim.CustomerId,
+        claim.Amount));
+
+    return Results.Ok(claim.Id);
 });
 
 app.Run();
